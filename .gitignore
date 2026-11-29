@@ -20,18 +20,17 @@ venv/
 
 # Data and model artifacts
 data/*
-!data/raw/
-data/raw/*
-!data/raw/.gitkeep
-!data/raw/vehicles/
-data/raw/vehicles/*
-!data/raw/vehicles/.gitkeep
-!data/processed/
-data/processed/*
-!data/processed/.gitkeep
-!data/inference/
-data/inference/*
-!data/inference/.gitkeep
+!data/label/
+data/label/*
+!data/label/.gitkeep
+!data/non-kendaraan/
+data/non-kendaraan/*
+!data/terproses/
+data/terproses/*
+!data/terproses/.gitkeep
+!data/mentah/
+data/mentah/*
+!data/mentah/.gitkeep
 models/*
 !models/mobilenet/
 !models/.gitkeep

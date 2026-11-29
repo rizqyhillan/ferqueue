@@ -5,7 +5,7 @@ PCV deteksi kendaraan dengan **TensorFlow 2.15.1, preprocessing LAB-CLAHE halus,
 ## Alur Utama PCV (LAB-CLAHE → SSD MobileNet V2 FPNLite)
 
 1. Pasang Python 3.11 dan environment `.venv-pcv`, lalu pasang dependensi dari `apps/computer-vision/requirements/`.
-2. Siapkan gambar dan label berlabel manual (`Mobil`, `Truk`, `Bus`) di `data/raw/vehicles/`.
+2. Siapkan gambar dan label berlabel manual (`Mobil`, `Truk`, `Bus`) di `data/label/`.
 3. Jalankan tahap pengolahan data di laptop lokal dari root repo:
 
 ```text
@@ -21,7 +21,7 @@ PCV deteksi kendaraan dengan **TensorFlow 2.15.1, preprocessing LAB-CLAHE halus,
 
 ```text
 .venv-pcv/bin/python pcv.py import-model --archive outputs/pcv-model-colab-v4-clahe-ckpt-XX.zip
-.venv-pcv/bin/python pcv.py predict --input data/inference --output outputs/clahe-predictions
+.venv-pcv/bin/python pcv.py predict --input data/mentah --output outputs/clahe-predictions
 .venv-pcv/bin/python pcv.py serve
 ```
 
@@ -37,8 +37,10 @@ Preprocessing LAB-CLAHE otomatis dibaca dari metadata model hasil impor (`export
 | `apps/computer-vision/notebooks/train_colab_v4_clahe.ipynb` | Notebook training Colab GPU, evaluasi perbandingan `v4`, & visualisasi ekstraksi fitur CNN |
 | `apps/computer-vision/src/ferqueue_cv/` | Modul tiap tahap PCV (`processing.py`, `training.py`, `live_api.py`, `side_measurement.py`, dll.) |
 | `apps/web-monitoring/` | Flask dashboard, monitoring kamera, aturan anomali, & AI Assistant LLM ([panduan web](apps/web-monitoring/README-web.md)) |
-| `data/raw/vehicles/` | Gambar dan label asli lokal |
-| `data/processed/` | Anotasi COCO dan manifest dataset |
+| `data/label/` | Gambar dan label YOLO asli lokal (`Mobil`, `Truk`, `Bus` + latar) |
+| `data/non-kendaraan/` | Koleksi gambar latar / non-kendaraan |
+| `data/mentah/` | Gambar mentah tanpa label untuk inferensi |
+| `data/terproses/` | Manifest dataset dan paket TFRecord hasil preprocessing |
 | `models/mobilenet/runs/` | TFRecord, checkpoint, SavedModel ekspor, dan laporan per eksperimen |
 | `outputs/` | Preview, prediksi, paket ZIP model, dan diagram alur |
 | `firmware/` | Firmware ESP32 load cell HX711 & servo gate |

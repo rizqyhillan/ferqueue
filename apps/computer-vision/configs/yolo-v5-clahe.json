@@ -1,7 +1,7 @@
 {
   "dataset_format": "yolo",
-  "dataset_dir": "data/raw/vehicles",
-  "prepared_dir": "data/processed/pcv-yolo-manifest-v5",
+  "dataset_dir": "data/label",
+  "prepared_dir": "data/terproses/pcv-yolo-manifest-v5",
   "run_dir": "models/mobilenet/runs/pcv-yolo-colab-v5-clahe",
   "seed": 42,
   "train_ratio": 0.7,

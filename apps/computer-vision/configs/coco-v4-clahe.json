@@ -1,11 +1,11 @@
 {
   "dataset_format": "coco",
-  "dataset_dir": "data/raw/vehicles",
+  "dataset_dir": "data/label",
   "coco_annotations": {
-    "train": "data/processed/pcv-coco-v4/annotations/instances_train.json",
-    "test": "data/processed/pcv-coco-v4/annotations/instances_test.json"
+    "train": "data/terproses/pcv-coco-v4/annotations/instances_train.json",
+    "test": "data/terproses/pcv-coco-v4/annotations/instances_test.json"
   },
-  "prepared_dir": "data/processed/pcv-coco-manifest-v4",
+  "prepared_dir": "data/terproses/pcv-coco-manifest-v4",
   "run_dir": "models/mobilenet/runs/pcv-coco-colab-v4-clahe",
   "seed": 42,
   "train_ratio": 0.7,
