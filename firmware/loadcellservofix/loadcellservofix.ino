@@ -286,7 +286,35 @@ void prosesPerintah() {
 // ---------- Timbangan ----------
 
 // ---------- Ultrasonic ----------
+float medianJarak() {
+  float tmp[N_JARAK];
+  for (int i = 0; i < N_JARAK; i++) tmp[i] = bufJarak[i];
+  for (int i = 0; i < N_JARAK - 1; i++)
+    for (int j = 0; j < N_JARAK - 1 - i; j++)
+      if (tmp[j] > tmp[j + 1]) { float t = tmp[j]; tmp[j] = tmp[j + 1]; tmp[j + 1] = t; }
+  return tmp[N_JARAK / 2];
+}
 
+void bacaJarak() {
+  if (millis() - lastJarak < JARAK_INTERVAL_MS) return;
+  lastJarak = millis();
+
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+
+  long durasi = pulseIn(ECHO_PIN, HIGH, 25000);
+  float cm = (durasi == 0) ? JARAK_KOSONG : durasi * 0.0343 / 2.0;
+  if (cm < 2.0 || cm > JARAK_KOSONG) cm = JARAK_KOSONG;
+
+  bufJarak[idxJarak] = cm;
+  idxJarak = (idxJarak + 1) % N_JARAK;
+
+  float med = medianJarak();
+  jarakCm = (med >= JARAK_KOSONG) ? -1 : med;
+}
 // ---------- Kirim data lewat MQTT ----------
 void kirimData() {
   if (!mqtt.isConnected()) return;
