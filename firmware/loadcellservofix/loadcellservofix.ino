@@ -284,7 +284,21 @@ void prosesPerintah() {
 }
 
 // ---------- Timbangan ----------
+void bacaTimbangan() {
+  if (!scale.is_ready()) return;
 
+  float berat = scale.get_units(1);
+
+  samples[sampleIdx] = berat;
+  sampleIdx = (sampleIdx + 1) % N_SAMPLE;
+  if (sampleCount < N_SAMPLE) sampleCount++;
+
+  float total = 0;
+  for (int i = 0; i < sampleCount; i++) total += samples[i];
+  beratTerakhir = total / sampleCount;
+
+  if (fabs(beratTerakhir) < 0.3) beratTerakhir = 0.0;
+}
 // ---------- Ultrasonic ----------
 float medianJarak() {
   float tmp[N_JARAK];
