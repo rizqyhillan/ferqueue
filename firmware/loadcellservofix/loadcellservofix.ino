@@ -188,7 +188,68 @@ void setup() {
 }
 
 // ---------- Servo / gerbang ----------
+void bukaGerbang() {
+  servoDi90 = true;
+  myServo.write(90);
+  gerbang = G_MENUNGGU;
+  waktuBuka = millis();
+  waktuMulaiAda = 0;
+  Serial.println("Gerbang BUKA, menunggu kendaraan lewat...");
+}
 
+void tutupGerbang(const char* alasan) {
+  servoDi90 = false;
+  myServo.write(0);
+  gerbang = G_TUTUP;
+  waktuMulaiAda = 0;
+  Serial.printf("Gerbang TUTUP (%s)\n", alasan);
+}
+
+void cekGerbang() {
+  if (gerbang == G_TUTUP) return;
+
+  bool ada = (jarakCm > 0 && jarakCm < AMBANG_KENDARAAN_CM);
+
+  switch (gerbang) {
+    case G_MENUNGGU:
+      if (ada) {
+        if (waktuMulaiAda == 0) waktuMulaiAda = millis();
+        if (millis() - waktuMulaiAda >= KONFIRMASI_MS) {
+          gerbang = G_KENDARAAN;
+          waktuKendaraan = millis();
+          Serial.println("Kendaraan terdeteksi, sedang lewat...");
+        }
+      } else {
+        waktuMulaiAda = 0;
+        if (millis() - waktuBuka >= TUNGGU_MAKS_MS) {
+          tutupGerbang("tidak ada kendaraan, timeout");
+        }
+      }
+      break;
+
+    case G_KENDARAAN:
+      if (!ada) {
+        gerbang = G_BERSIH;
+        waktuBersih = millis();
+        Serial.println("Kendaraan sudah lewat, menunggu sebelum menutup...");
+      } else if (millis() - waktuKendaraan >= KENDARAAN_MAKS_MS) {
+        tutupGerbang("batas waktu kendaraan");
+      }
+      break;
+
+    case G_BERSIH:
+      if (ada) {
+        gerbang = G_KENDARAAN;
+        waktuKendaraan = millis();
+      } else if (millis() - waktuBersih >= TUNDA_TUTUP_MS) {
+        tutupGerbang("kendaraan sudah lewat");
+      }
+      break;
+
+    default:
+      break;
+  }
+}
 
 // ---------- Perintah dari web (lewat MQTT) ----------
 void prosesPerintah() {
