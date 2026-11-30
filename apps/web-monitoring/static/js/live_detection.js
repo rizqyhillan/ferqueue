@@ -5,7 +5,7 @@
  */
 
 const video = document.querySelector('#camera-video');
-const uploadedImage = document.querySelector('#camera-image') || document.querySelector('#camera-feed');
+const uploadedImage = document.querySelector('#camera-feed');
 const viewport = document.querySelector('#camera-viewport') || document.querySelector('.mon-cam-viewport');
 
 const geoStatus = document.querySelector('#geo-status');
@@ -387,13 +387,6 @@ if (!video || !uploadedImage || !viewport) {
       drawOverlay();
       showMeasurement(data.calibration);
 
-      setLabel('#vehicle-summary-label', 'HASIL DETEKSI');
-      setLabel('#vehicle-summary',
-        data.detections.length
-          ? [...new Set(data.detections.map(item => item.class_name))].join(', ')
-          : 'Belum ada kendaraan terdeteksi'
-      );
-      setLabel('#visual-badge', data.calibration_only ? 'KALIBRASI' : 'DETEKSI MODEL');
       setLabel('#camera-message', data.calibration_only
         ? 'Mode kalibrasi aktif.'
         : `Deteksi aktif · ${data.inference_ms} ms per frame`);
@@ -404,8 +397,6 @@ if (!video || !uploadedImage || !viewport) {
         showMeasurement(null);
         if (geometryHeader && geoStatus) geoStatus.textContent = 'Kalibrasi menunggu API PCV.';
         window.dispatchEvent(new CustomEvent('ferqueue:cv-error'));
-        setLabel('#vehicle-summary', 'Deteksi belum tersedia');
-        setLabel('#visual-badge', 'API TERPUTUS');
         setLabel('#camera-message', `Periksa terminal API: ${error.message}`);
       }
     } finally {

@@ -39,10 +39,10 @@
             Kamera Kendaraan
             <span class="badge-cam">CAM 01 • SIDE VIEW</span>
           </h2>
-          <p class="card__subtitle">Pemantauan visual &amp; pemindaian dimensi kontur 3D jalur masuk</p>
+          <p class="card__subtitle">Pemantauan visual &amp; estimasi dimensi 2D kamera samping (pinhole)</p>
         </div>
-        <button type="button" class="topbar__btn-icon" id="btn-expand-cam" title="Perbesar">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+        <button type="button" class="topbar__btn-icon" id="btn-expand-cam" title="Perbesar" aria-label="Perbesar tampilan kamera">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
             <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
             <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
           </svg>
@@ -54,7 +54,7 @@
         <!-- Top bar overlay -->
         <div class="mon-cam-overlay-top">
           <span class="mon-cam-rec" id="cam-source-badge">REC PRATINJAU SISI</span>
-          <span>60 FPS • 1080P</span>
+          <span id="cam-stream-meta">MODE PRATINJAU</span>
           <span class="mon-cam-tag">CAM 01</span>
         </div>
 
@@ -260,7 +260,7 @@
           <span class="card__badge-num">04</span>
           Penerbitan Tiket Gerbang
         </h2>
-        <span class="badge-siap-cetak">SIAP CETAK</span>
+        <span class="badge-siap-cetak" id="ticket-status-badge">SIAP CETAK</span>
       </div>
       <div class="card__body">
         <form id="ticket-form" class="mon-ticket-form">
@@ -285,12 +285,12 @@
           </div>
 
           <div class="mon-ticket-tariff-row">
-            <span class="mon-ticket-tariff-lbl">Total Tarif Manifest</span>
+            <span class="mon-ticket-tariff-lbl" id="tariff-label">Total Tarif Manifest</span>
             <span class="mon-ticket-tariff-val" id="tariff-display">Rp 60.000</span>
           </div>
 
           <button type="submit" class="mon-ticket-submit-btn" id="btn-issue-ticket">
-            <span>Terbitkan Tiket &amp; Buka Barrier</span>
+            <span id="btn-issue-ticket-label">Terbitkan Tiket &amp; Buka Barrier</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="15" height="15">
               <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
             </svg>
@@ -362,7 +362,7 @@
           </div>
         </div>
         <div class="ticket-receipt__loc">
-          <span>Terminal Merak • Gate Kendaraan #03</span>
+          <span>Terminal Dermaga Merak • Gate Kendaraan</span>
         </div>
       </div>
 
@@ -374,8 +374,8 @@
           </svg>
           <span id="modal-badge-text">TIKET RESMI BERLAKU</span>
         </div>
-        <div class="ticket-receipt__number" id="modal-ticket-no">FQ-261118-001</div>
-        <div class="ticket-receipt__time" id="modal-ticket-time">18 Nov 2026, 05:15:30 WIB</div>
+        <div class="ticket-receipt__number" id="modal-ticket-no">—</div>
+        <div class="ticket-receipt__time" id="modal-ticket-time">—</div>
       </div>
 
       <!-- Foto Tangkapan Kamera Kendaraan -->
@@ -398,15 +398,15 @@
       <div class="ticket-receipt__details">
         <div class="ticket-receipt__row">
           <span class="ticket-receipt__lbl">Nama Pengemudi</span>
-          <span class="ticket-receipt__val" id="modal-driver-name">Budi Santoso</span>
+          <span class="ticket-receipt__val" id="modal-driver-name">—</span>
         </div>
         <div class="ticket-receipt__row">
           <span class="ticket-receipt__lbl">Golongan Kendaraan</span>
-          <span class="ticket-receipt__val ticket-receipt__val--bold" id="modal-vehicle-class">GOLONGAN V-A</span>
+          <span class="ticket-receipt__val ticket-receipt__val--bold" id="modal-vehicle-class">—</span>
         </div>
         <div class="ticket-receipt__row">
           <span class="ticket-receipt__lbl">Dimensi Terukur (P × T)</span>
-          <span class="ticket-receipt__val" id="modal-dims">7,20 m × 3,20 m</span>
+          <span class="ticket-receipt__val" id="modal-dims">— × —</span>
         </div>
         <div class="ticket-receipt__row">
           <span class="ticket-receipt__lbl">Berat Timbangan</span>
@@ -421,7 +421,7 @@
       <!-- Total Tarif Box (Hanya Muncul Jika Normal) -->
       <div class="ticket-receipt__total-box" id="modal-total-box">
         <div class="ticket-receipt__total-label">Total Tarif Manifest (Lunas)</div>
-        <div class="ticket-receipt__total-amount" id="modal-total-tariff">Rp 642.000</div>
+        <div class="ticket-receipt__total-amount" id="modal-total-tariff">Rp 0</div>
       </div>
 
       <!-- Violation & Physical Inspection Box (Hanya Muncul Jika Melanggar) -->
@@ -434,7 +434,7 @@
           <span>INSTRUKSI PETUGAS: WAJIB INSPEKSI FISIK</span>
         </div>
         <div class="ticket-receipt__violation-desc" id="modal-violation-desc">
-          Kendaraan terdeteksi <strong>Over Dimension / Over Load (ODOL)</strong> melebihi ambang batas PM 59/2022. Palang gerbang <strong>DITUTUP/TERKUNCI</strong>. Pengemudi wajib membawa tiket disposisi ini ke <strong>Pos Inspeksi Fisik / U-Turn Bay Gate 03</strong> untuk pemeriksaan manual petugas lapangan.
+          Kendaraan terdeteksi <strong>Overweight</strong> melebihi batas golongan sesuai <strong>Permenhub No. PM 103 Tahun 2017</strong>. Tiket masuk tidak diterbitkan (Pasal 5) dan gerbang dibuka khusus untuk <strong>Jalur Keluar / Putar Balik (Pasal 6)</strong> agar pengemudi menurunkan kelebihan muatan di luar pelabuhan.
         </div>
         <div class="ticket-receipt__signatures">
           <div class="ticket-receipt__sig-box">
@@ -450,10 +450,10 @@
 
       <!-- Barcode Visual Area -->
       <div class="ticket-receipt__barcode-box">
-        <div class="ticket-receipt__barcode-lines" id="modal-barcode-svg">
+        <div class="ticket-receipt__barcode-lines" id="modal-barcode-svg" aria-hidden="true">
           <!-- Dynamically populated barcode bars -->
         </div>
-        <div class="ticket-receipt__barcode-text" id="modal-barcode-no">*FQ-261118-001*</div>
+        <div class="ticket-receipt__barcode-text" id="modal-barcode-no">—</div>
         <div class="ticket-receipt__footer-note" id="modal-footer-note">Simpan tiket ini untuk verifikasi kartu lambung kapal penyeberangan.</div>
       </div>
     </div><!-- /.ticket-receipt -->

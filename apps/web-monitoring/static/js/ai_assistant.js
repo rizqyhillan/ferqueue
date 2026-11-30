@@ -15,14 +15,24 @@ const chatForm = document.getElementById('ai-chat-form');
 const userInput = document.getElementById('ai-user-input');
 const casesContainer = document.getElementById('ai-cases-container');
 const memoryBadge = document.getElementById('ai-memory-badge');
+const chatStatusBadge = document.getElementById('ai-chat-status');
 const contextBar = document.getElementById('ai-context-bar');
 const contextChips = document.getElementById('ai-context-chips');
 
 let isQueryInFlight = false;
 let chatMessages = [];          // [{ role: 'user'|'assistant', content, title?, vehicle?, image_url?, used_vision?, used_fallback?, retrieval_mode? }]
-let activeVehicle = null;       // { id_pemeriksaan, label, foto_url }
+let activeVehicle = null;       // { id_pemeriksaan, foto_url }
 let pendingPhotoDataUrl = null; // Foto yang dilampirkan manual di kolom input
 let pendingPhotoName = '';
+
+function setChatStatus(state, label) {
+  if (!chatStatusBadge) return;
+  chatStatusBadge.classList.remove('is-busy', 'is-fallback', 'is-offline');
+  if (state === 'busy') chatStatusBadge.classList.add('is-busy');
+  else if (state === 'fallback') chatStatusBadge.classList.add('is-fallback');
+  else if (state === 'offline') chatStatusBadge.classList.add('is-offline');
+  chatStatusBadge.textContent = label;
+}
 
 function formatMarkdown(text) {
   if (!text) return '';
@@ -269,6 +279,7 @@ async function sendQuery(queryText, explicitVehicleId = '') {
 
   const submitBtn = chatForm?.querySelector('button[type="submit"]');
   if (submitBtn) submitBtn.disabled = true;
+  setChatStatus('busy', 'Memproses...');
 
   const effectiveVehicleId = explicitVehicleId || activeVehicle?.id_pemeriksaan || '';
   const photoToSend = pendingPhotoDataUrl;
@@ -323,6 +334,10 @@ async function sendQuery(queryText, explicitVehicleId = '') {
 
     if (res.ok) {
       const result = await res.json();
+      setChatStatus(
+        result.used_fallback ? 'fallback' : 'ready',
+        result.used_fallback ? 'Mode Fallback Lokal' : 'Siap',
+      );
       appendAssistantBubble(result);
       chatMessages.push({
         role: 'assistant',
@@ -339,12 +354,14 @@ async function sendQuery(queryText, explicitVehicleId = '') {
       }
       saveStoredChat();
     } else {
+      setChatStatus('offline', 'Gangguan API');
       const errJson = await res.json().catch(() => ({}));
       const errMsg = errJson.message || 'Tidak dapat memproses permintaan ke server backend.';
       appendAssistantBubble({ title: 'Pemberitahuan Sistem AI', summary: errMsg });
     }
   } catch {
     loadingDiv.remove();
+    setChatStatus('offline', 'Koneksi Terputus');
     appendAssistantBubble({
       title: 'Koneksi Offline',
       summary: 'Gagal terhubung ke engine AI backend. Pastikan server Flask aktif.',
@@ -496,6 +513,7 @@ function init() {
     document.querySelectorAll('.ai-case-card').forEach(c => c.classList.remove('is-selected'));
     renderAllMessages();
     updateContextBar();
+    setChatStatus('ready', 'Siap');
     toast('Riwayat percakapan & konteks aktif dibersihkan.', 'info');
   });
 

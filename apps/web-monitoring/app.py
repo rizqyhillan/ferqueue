@@ -35,6 +35,7 @@ from db import (
     ambil_kendaraan_bermasalah,
     ambil_semua_riwayat,
     autentikasi_petugas,
+    is_db_connected,
     simpan_pemeriksaan,
 )
 
@@ -682,6 +683,7 @@ def api_stats():
         },
         "gerbang": state_iot["gerbang"],
         "sensor_live": state_iot["waktu"] is not None,
+        "db_connected": is_db_connected(),
     })
 
 
@@ -860,7 +862,13 @@ def api_tiket():
 
 @app.route("/api/riwayat", methods=["GET"])
 def api_riwayat():
-    return jsonify({"status": "success", "data": get_all_records(limit=500)})
+    db_ok = is_db_connected()
+    return jsonify({
+        "status": "success",
+        "db_connected": db_ok,
+        "storage_source": "mysql" if db_ok else "memory",
+        "data": get_all_records(limit=500),
+    })
 
 
 def is_cv_api_reachable(timeout: float = 0.15) -> bool:

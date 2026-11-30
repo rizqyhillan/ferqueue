@@ -6,11 +6,6 @@
 import { startClock, formatNumber, formatDateId, toast, API_BASE_URL } from './utils.js';
 import './live_detection.js';
 
-const $ = s => document.querySelector(s);
-
-const DEFAULT_DEMO_PANJANG = 720; // cm
-const DEFAULT_DEMO_TINGGI = 320;  // cm
-
 const GOLONGAN_META = {
   A: { code: 'GOL. A', desc: 'Kendaraan Penumpang (Mobil)', limit: 55, tarif: 60000, jenis: 'mobil' },
   B: { code: 'GOL. B', desc: 'Kendaraan Angkutan Penumpang (Bus)', limit: 85, tarif: 120000, jenis: 'bus' },
@@ -23,8 +18,8 @@ const state = {
   weightLimit: 55.0,     // Batas maksimum golongan (gram)
   vehicleKind: 'mobil',  // 'mobil' | 'bus' | 'truk'
   vehicleType: 'Mobil (Golongan A)',
-  panjang: DEFAULT_DEMO_PANJANG, // cm
-  tinggi: DEFAULT_DEMO_TINGGI,   // cm
+  panjang: null,         // cm (diisi dari estimasi kamera samping atau backend)
+  tinggi: null,          // cm
   cameraDimensionsActive: false,
   golonganCode: 'A',
   golongan: 'GOL. A',
@@ -37,6 +32,7 @@ const state = {
   imageUrl: null,
   cameraMode: 'demo',    // 'demo' | 'live' | 'upload'
   cvActive: false,
+  lastInferenceMs: null,
   lastGolSyncAt: 0,
 };
 
@@ -146,6 +142,7 @@ function renderUI() {
     sensorLabel.textContent = state.sensorLive
       ? `Sensor Aktif · Gerbang: ${state.gerbang}`
       : 'Menunggu Sensor ESP32';
+    sensorLabel.classList.toggle('is-waiting', !state.sensorLive);
   }
 
   const isOver = state.status.toLowerCase().includes('over') || state.weight > state.weightLimit;
@@ -210,9 +207,31 @@ function renderUI() {
       : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="13" height="13"><circle cx="12" cy="12" r="10"/><polyline points="16 10 11 15 8 12"/></svg><span>Lolos Limit</span>`;
   }
 
-  // Tarif
+  // Tarif, badge status tiket, & label tombol aksi sesuai status Normal vs Overweight
+  const tariffLabel = document.getElementById('tariff-label');
+  if (tariffLabel) {
+    tariffLabel.textContent = isOver ? 'Tarif Masuk (Ditolak PM 103/2017)' : 'Total Tarif Manifest';
+  }
+
   const tariffEl = document.getElementById('tariff-display');
-  if (tariffEl) tariffEl.textContent = `Rp ${formatNumber(state.tarif)}`;
+  if (tariffEl) {
+    tariffEl.textContent = isOver ? 'Rp 0' : `Rp ${formatNumber(state.tarif)}`;
+  }
+
+  const ticketBadge = document.getElementById('ticket-status-badge');
+  if (ticketBadge) {
+    ticketBadge.textContent = isOver ? 'TOLAK TIKET · JALUR KELUAR' : 'SIAP CETAK';
+    ticketBadge.classList.toggle('is-danger', isOver);
+  }
+
+  const issueBtn = document.getElementById('btn-issue-ticket');
+  const issueBtnLabel = document.getElementById('btn-issue-ticket-label');
+  if (issueBtn) issueBtn.classList.toggle('is-danger', isOver);
+  if (issueBtnLabel) {
+    issueBtnLabel.textContent = isOver
+      ? 'Catat Pelanggaran & Buka Jalur Keluar'
+      : 'Terbitkan Tiket & Buka Barrier';
+  }
 
   // Update LLM Advisory box
   const llmText = document.getElementById('llm-advisory-text');
@@ -231,23 +250,19 @@ function renderUI() {
   }
 }
 
-// Polling data timbangan dari backend IoT (satuan gram)
+// Polling data timbangan & status kendaraan dari backend IoT (1 request / 3 detik)
 async function pollSensor() {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/berat`);
-    if (res.ok) {
-      const data = await res.json();
-      const gram = Number(data.berat_gram ?? data.berat);
-      if (Number.isFinite(gram)) {
-        state.weight = gram;
-      }
-      if (data.gerbang) state.gerbang = data.gerbang;
-      state.sensorLive = Boolean(data.waktu);
-    }
-
     const stRes = await fetch(`${API_BASE_URL}/api/status-kendaraan`, { cache: 'no-store' });
     if (stRes.ok) {
       const stData = await stRes.json();
+      const gram = Number(stData.berat_gram ?? stData.W);
+      if (Number.isFinite(gram)) {
+        state.weight = gram;
+      }
+      if (stData.gerbang) state.gerbang = stData.gerbang;
+      state.sensorLive = Boolean(stData.waktu_sensor);
+
       if (!state.cameraDimensionsActive) {
         const pVal = Number(stData.P);
         const tVal = Number(stData.T);
@@ -264,18 +279,27 @@ async function pollSensor() {
         state.status = state.weight > state.weightLimit ? 'Overweight' : 'Normal';
       }
     }
-  } catch (err) {
-    // Abaikan error polling agar tidak mengganggu UI demo
+  } catch {
+    // Abaikan error polling agar tidak mengganggu UI
   }
   renderUI();
 }
 
-// Generator Barcode Visual Struk
-function generateBarcodeLines(containerEl) {
+// Generator Barcode Visual Struk (deterministik mengikuti kode tiket)
+function generateBarcodeLines(containerEl, ticketNo = '') {
   if (!containerEl) return;
   containerEl.innerHTML = '';
-  const pattern = [2, 1, 3, 1, 4, 1, 2, 2, 1, 3, 2, 1, 4, 2, 1, 3, 1, 2, 4, 1, 2, 3, 1, 4, 1, 2, 3, 2, 1, 4, 2, 1, 3];
-  pattern.forEach((w) => {
+  const code = String(ticketNo || 'FERQUEUE').toUpperCase();
+  const widths = [2, 1, 2]; // start guard
+  for (let i = 0; i < code.length; i += 1) {
+    const ch = code.charCodeAt(i);
+    // 3 bar per karakter berdasarkan bit kode ASCII (lebar 1..3 px)
+    widths.push(((ch >> 4) & 3) % 3 + 1);
+    widths.push(((ch >> 2) & 3) % 3 + 1);
+    widths.push((ch & 3) % 3 + 1);
+  }
+  widths.push(2, 1, 2); // stop guard
+  widths.slice(0, 48).forEach((w) => {
     const bar = document.createElement('span');
     bar.style.width = `${w}px`;
     containerEl.appendChild(bar);
@@ -377,9 +401,9 @@ function showTicketModal(ticket) {
   const elBarcodeNo = document.getElementById('modal-barcode-no');
   if (elBarcodeNo) elBarcodeNo.textContent = `*${ticketNo}*`;
 
-  // Render garis barcode
+  // Render garis barcode sesuai nomor tiket
   const barcodeBox = document.getElementById('modal-barcode-svg');
-  generateBarcodeLines(barcodeBox);
+  generateBarcodeLines(barcodeBox, ticketNo);
 
   // Tampilkan foto tangkapan kamera jika tersedia
   const photoWrap = document.getElementById('modal-photo-wrap');
@@ -749,6 +773,33 @@ function init() {
     }
   }
 
+  function updateCameraStreamMeta() {
+    const metaEl = document.getElementById('cam-stream-meta');
+    if (!metaEl) return;
+    const video = document.getElementById('camera-video');
+    const img = document.getElementById('camera-feed');
+
+    if (state.cameraMode === 'live') {
+      const resText = video && video.videoWidth > 0
+        ? `${video.videoWidth}×${video.videoHeight}`
+        : 'LIVE STREAM';
+      const msText = Number.isFinite(state.lastInferenceMs)
+        ? ` • ${state.lastInferenceMs} ms`
+        : ' • 4 FPS MAX';
+      metaEl.textContent = `${resText}${msText}`;
+    } else if (state.cameraMode === 'upload') {
+      const resText = img && img.naturalWidth > 0
+        ? `${img.naturalWidth}×${img.naturalHeight}`
+        : 'FOTO';
+      const msText = Number.isFinite(state.lastInferenceMs)
+        ? ` • ${state.lastInferenceMs} ms`
+        : '';
+      metaEl.textContent = `${resText}${msText}`;
+    } else {
+      metaEl.textContent = 'MODE PRATINJAU';
+    }
+  }
+
   function updateCameraUI() {
     const live = state.cameraMode === 'live';
     const demo = state.cameraMode === 'demo';
@@ -771,6 +822,7 @@ function init() {
     if (camBtnSpan) {
       camBtnSpan.textContent = live ? 'Matikan Kamera' : 'Aktifkan Kamera';
     }
+    updateCameraStreamMeta();
   }
 
   function resetCameraPreview(message = 'Kamera perangkat dapat diaktifkan secara manual atau unggah foto kendaraan.') {
@@ -778,11 +830,12 @@ function init() {
     clearUploadedImage();
     state.cameraMode = 'demo';
     state.cvActive = false;
+    state.lastInferenceMs = null;
     const img = document.getElementById('camera-feed');
     if (img) {
       img.dataset.pcv = 'false';
       img.src = '/static/assets/camera-demo.svg';
-      img.alt = 'Truck Camera Feed';
+      img.alt = 'Pratinjau Kamera Samping';
     }
     updateCameraUI();
     window.dispatchEvent(new CustomEvent('ferqueue:camera-reset'));
@@ -839,6 +892,7 @@ function init() {
       video.srcObject = stream;
       updateCameraUI();
       await video.play();
+      updateCameraStreamMeta();
 
       const videoTrack = stream.getVideoTracks()[0];
       if (videoTrack) {
@@ -909,6 +963,7 @@ function init() {
         clearUploadedImage();
         state.imageUrl = url;
         state.cameraMode = 'upload';
+        state.lastInferenceMs = null;
 
         const img = document.getElementById('camera-feed');
         if (img) {
@@ -941,8 +996,8 @@ function init() {
       state.panjang = null;
       state.tinggi = null;
     } else {
-      state.panjang = DEFAULT_DEMO_PANJANG;
-      state.tinggi = DEFAULT_DEMO_TINGGI;
+      state.panjang = null;
+      state.tinggi = null;
     }
     renderUI();
   });
@@ -951,6 +1006,8 @@ function init() {
   window.addEventListener('ferqueue:cv-result', (e) => {
     const data = e.detail;
     state.cvActive = true;
+    state.lastInferenceMs = Number.isFinite(Number(data?.inference_ms)) ? Number(data.inference_ms) : null;
+    updateCameraStreamMeta();
     const msgEl = document.getElementById('camera-message');
     if (msgEl) msgEl.classList.remove('is-error');
     if (data?.calibration_only) {
@@ -972,6 +1029,8 @@ function init() {
 
   window.addEventListener('ferqueue:cv-error', () => {
     state.cvActive = true;
+    state.lastInferenceMs = null;
+    updateCameraStreamMeta();
     const msgEl = document.getElementById('camera-message');
     if (msgEl) msgEl.classList.add('is-error');
   });

@@ -50,7 +50,7 @@
     </g>
     <path stroke="#fafafa" stroke-width="2" stroke-dasharray="8 7" d="M131 240h645v300H131z"/>
     <path stroke="#fff" stroke-width="3" d="M131 261v-21h21m603 0h21v21m0 258v21h-21m-603 0h-21v-21"/>
-    <path fill="#292929" d="M131 215h156v25H131z"/>
-    <text x="143" y="232" fill="#fff" font-family="Arial,sans-serif" font-size="11" letter-spacing="1.2">TRUK · DATA CONTOH</text>
+    <path fill="#292929" d="M131 215h196v25H131z"/>
+    <text x="143" y="232" fill="#fff" font-family="Arial,sans-serif" font-size="11" letter-spacing="1.2">PRATINJAU · TAMPAK SAMPING</text>
   </g>
 </svg>

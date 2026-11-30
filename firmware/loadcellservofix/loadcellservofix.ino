@@ -27,8 +27,8 @@ const char* WIFI_PASS = "info12345";
 const char*    MQTT_HOST = "mqtt.walker880.my.id";
 const uint16_t MQTT_PORT = 443;
 const char*    MQTT_PATH = "/mqtt";
-const char*    MQTT_USER = "";          // isi kalau broker butuh username
-const char*    MQTT_PASS = "";          // isi kalau broker butuh password
+const char*    MQTT_USER = "E41240977";          // isi kalau broker butuh username
+const char*    MQTT_PASS = "E41240977";          // isi kalau broker butuh password
 
 const String NIM = "E41240977";          // GANTI dengan NIM kamu, dipakai di nama topik
 
@@ -128,7 +128,7 @@ void setupMQTT() {
   TOPIC_PERINTAH = NIM + "/perintah";
   CLIENT_ID      = "esp32-" + NIM;
 
-  //WebSocket Secure ke wss://MQTT_HOST:443/mqtt dengan subprotocol "mqtt"
+  // WebSocket Secure ke wss://MQTT_HOST:443/mqtt dengan subprotocol "mqtt"
   ws.beginSSL(MQTT_HOST, MQTT_PORT, MQTT_PATH, "", "mqtt");
   ws.setReconnectInterval(3000);
   mqtt.begin(ws);
@@ -188,68 +188,7 @@ void setup() {
 }
 
 // ---------- Servo / gerbang ----------
-void bukaGerbang() {
-  servoDi90 = true;
-  myServo.write(90);
-  gerbang = G_MENUNGGU;
-  waktuBuka = millis();
-  waktuMulaiAda = 0;
-  Serial.println("Gerbang BUKA, menunggu kendaraan lewat...");
-}
 
-void tutupGerbang(const char* alasan) {
-  servoDi90 = false;
-  myServo.write(0);
-  gerbang = G_TUTUP;
-  waktuMulaiAda = 0;
-  Serial.printf("Gerbang TUTUP (%s)\n", alasan);
-}
-
-void cekGerbang() {
-  if (gerbang == G_TUTUP) return;
-
-  bool ada = (jarakCm > 0 && jarakCm < AMBANG_KENDARAAN_CM);
-
-  switch (gerbang) {
-    case G_MENUNGGU:
-      if (ada) {
-        if (waktuMulaiAda == 0) waktuMulaiAda = millis();
-        if (millis() - waktuMulaiAda >= KONFIRMASI_MS) {
-          gerbang = G_KENDARAAN;
-          waktuKendaraan = millis();
-          Serial.println("Kendaraan terdeteksi, sedang lewat...");
-        }
-      } else {
-        waktuMulaiAda = 0;
-        if (millis() - waktuBuka >= TUNGGU_MAKS_MS) {
-          tutupGerbang("tidak ada kendaraan, timeout");
-        }
-      }
-      break;
-
-    case G_KENDARAAN:
-      if (!ada) {
-        gerbang = G_BERSIH;
-        waktuBersih = millis();
-        Serial.println("Kendaraan sudah lewat, menunggu sebelum menutup...");
-      } else if (millis() - waktuKendaraan >= KENDARAAN_MAKS_MS) {
-        tutupGerbang("batas waktu kendaraan");
-      }
-      break;
-
-    case G_BERSIH:
-      if (ada) {
-        gerbang = G_KENDARAAN;
-        waktuKendaraan = millis();
-      } else if (millis() - waktuBersih >= TUNDA_TUTUP_MS) {
-        tutupGerbang("kendaraan sudah lewat");
-      }
-      break;
-
-    default:
-      break;
-  }
-}
 
 // ---------- Perintah dari web (lewat MQTT) ----------
 void prosesPerintah() {
@@ -279,57 +218,13 @@ void prosesPerintah() {
     beratTerakhir = 0.0;
     Serial.println("Tare selesai.");
   } else {
-    Serial.println("Perintah tidak dikenal: " +perintah);
+    Serial.println("Perintah tidak dikenal: " + perintah);
   }
 }
 
 // ---------- Timbangan ----------
-void bacaTimbangan() {
-  if (!scale.is_ready()) return;
-
-  float berat = scale.get_units(1);
-
-  samples[sampleIdx] = berat;
-  sampleIdx = (sampleIdx + 1) % N_SAMPLE;
-  if (sampleCount < N_SAMPLE) sampleCount++;
-
-  float total = 0;
-  for (int i = 0; i < sampleCount; i++) total += samples[i];
-  beratTerakhir = total / sampleCount;
-
-  if (fabs(beratTerakhir) < 0.3) beratTerakhir = 0.0;
-}
 
 // ---------- Ultrasonic ----------
-float medianJarak() {
-  float tmp[N_JARAK];
-  for (int i = 0; i < N_JARAK; i++) tmp[i] = bufJarak[i];
-  for (int i = 0; i < N_JARAK - 1; i++)
-    for (int j = 0; j < N_JARAK - 1 - i; j++)
-      if (tmp[j] > tmp[j + 1]) { float t = tmp[j]; tmp[j] = tmp[j + 1]; tmp[j + 1] = t; }
-  return tmp[N_JARAK / 2];
-}
-
-void bacaJarak() {
-  if (millis() - lastJarak < JARAK_INTERVAL_MS) return;
-  lastJarak = millis();
-
-  digitalWrite(TRIG_PIN, LOW);
-  delayMicroseconds(2);
-  digitalWrite(TRIG_PIN, HIGH);
-  delayMicroseconds(10);
-  digitalWrite(TRIG_PIN, LOW);
-
-  long durasi = pulseIn(ECHO_PIN, HIGH, 25000);
-  float cm = (durasi == 0) ? JARAK_KOSONG : durasi * 0.0343 / 2.0;
-  if (cm < 2.0 || cm > JARAK_KOSONG) cm = JARAK_KOSONG;
-
-  bufJarak[idxJarak] = cm;
-  idxJarak = (idxJarak + 1) % N_JARAK;
-
-  float med = medianJarak();
-  jarakCm = (med >= JARAK_KOSONG) ? -1 : med;
-}
 
 // ---------- Kirim data lewat MQTT ----------
 void kirimData() {

@@ -446,6 +446,47 @@ class WebMonitoringPagesTests(unittest.TestCase):
             self.assertIn(b'window.print()', mon_js.data)
             self.assertIn(b'afterprint', mon_js.data)
 
+    def test_web_ui_has_no_decorative_hardcoded_placeholders(self):
+        login_res = self.client.get('/login')
+        self.assertEqual(login_res.status_code, 200)
+        self.assertNotIn(b'value="operator123"', login_res.data)
+        self.assertNotIn(b'Support Desk', login_res.data)
+        self.assertNotIn(b'ISO/IEC 27001', login_res.data)
+        self.assertIn(b'autocomplete="current-password"', login_res.data)
+        self.assertIn(b'id="forgot-pw-dialog"', login_res.data)
+
+        with self.client.session_transaction() as sess:
+            sess['user'] = 'operator'
+
+        dash_res = self.client.get('/dashboard')
+        self.assertIn(b'id="dash-live-eyebrow"', dash_res.data)
+        self.assertNotIn(b'DERMAGA EKSEKUTIF', dash_res.data)
+        self.assertNotIn(b'btn-topbar-apps', dash_res.data)
+
+        mon_res = self.client.get('/monitoring')
+        self.assertNotIn(b'60 FPS', mon_res.data)
+        self.assertNotIn(b'PM 59/2022', mon_res.data)
+        self.assertNotIn(b'kontur 3D', mon_res.data)
+        self.assertIn(b'id="cam-stream-meta"', mon_res.data)
+        self.assertIn(b'id="ticket-status-badge"', mon_res.data)
+
+        riw_res = self.client.get('/riwayat')
+        self.assertIn(b'id="riwayat-sync-badge"', riw_res.data)
+
+        ai_res = self.client.get('/ai-assistant')
+        self.assertIn(b'id="ai-chat-status"', ai_res.data)
+        self.assertNotIn(b'Basis Pengetahuan SOP', ai_res.data)
+        self.assertNotIn(b'id="sop-manager-dialog"', ai_res.data)
+
+        with patch('app.is_db_connected', return_value=False), \
+             patch('app.ambil_semua_riwayat', return_value=[]):
+            stats_json = self.client.get('/api/stats').get_json()
+            self.assertIn('db_connected', stats_json)
+            self.assertFalse(stats_json['db_connected'])
+            riw_json = self.client.get('/api/riwayat').get_json()
+            self.assertIn('db_connected', riw_json)
+            self.assertEqual(riw_json['storage_source'], 'memory')
+
     def test_static_assets_exist(self):
         assets = [
             '/static/css/variables.css',

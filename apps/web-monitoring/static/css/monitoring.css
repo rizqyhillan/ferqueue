@@ -338,6 +338,14 @@
   background: var(--clr-success);
 }
 
+.mon-weight-header-right.is-waiting {
+  color: var(--clr-text-muted);
+}
+
+.mon-weight-header-right.is-waiting::before {
+  background: #F59E0B;
+}
+
 .mon-weight-val-row {
   display: flex;
   align-items: baseline;
@@ -485,6 +493,11 @@
   letter-spacing: 0.05em;
 }
 
+.badge-siap-cetak.is-danger {
+  background: var(--clr-danger-bg);
+  color: var(--clr-danger-text);
+}
+
 .mon-ticket-form {
   display: flex;
   flex-direction: column;
@@ -570,6 +583,14 @@
 
 .mon-ticket-submit-btn:hover {
   background: var(--clr-primary-hover);
+}
+
+.mon-ticket-submit-btn.is-danger {
+  background: var(--clr-danger);
+}
+
+.mon-ticket-submit-btn.is-danger:hover {
+  background: #B91C1C;
 }
 
 /* --------------------------------------------------------------------------

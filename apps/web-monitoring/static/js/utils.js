@@ -135,14 +135,10 @@ export function initTopbar() {
 
   const notifBtn = document.getElementById('btn-topbar-notif');
   const notifPanel = document.getElementById('topbar-notif-panel');
-  const appsBtn = document.getElementById('btn-topbar-apps');
-  const appsPanel = document.getElementById('topbar-apps-panel');
 
   const closeAll = () => {
     if (notifPanel) notifPanel.hidden = true;
-    if (appsPanel) appsPanel.hidden = true;
     notifBtn?.setAttribute('aria-expanded', 'false');
-    appsBtn?.setAttribute('aria-expanded', 'false');
   };
 
   notifBtn?.addEventListener('click', (e) => {
@@ -156,23 +152,10 @@ export function initTopbar() {
     }
   });
 
-  appsBtn?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const opening = appsPanel ? appsPanel.hidden : false;
-    closeAll();
-    if (opening && appsPanel) {
-      appsPanel.hidden = false;
-      appsBtn.setAttribute('aria-expanded', 'true');
-    }
-  });
-
   document.addEventListener('click', (e) => {
     const target = e.target;
     if (!(target instanceof Node)) return;
-    if (
-      (notifPanel && !notifPanel.hidden && !notifPanel.contains(target) && !notifBtn?.contains(target)) ||
-      (appsPanel && !appsPanel.hidden && !appsPanel.contains(target) && !appsBtn?.contains(target))
-    ) {
+    if (notifPanel && !notifPanel.hidden && !notifPanel.contains(target) && !notifBtn?.contains(target)) {
       closeAll();
     }
   });

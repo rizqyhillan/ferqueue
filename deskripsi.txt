@@ -1,0 +1,76 @@
+MATA KULIAH  
+Workshop Sistem Cerdas
+
+PROGRAM STUDI DAN ANGKATAN  
+Teknik Informatika (2024)
+
+JUDUL PROYEK  
+FERQUEUE - Sistem Manajemen Antrean Kapal Berbasis Computer Vision dan Sensor Load Cell pada Gate Pelabuhan
+
+KELOMPOK  
+Kelompok 1 – Golongan C
+1. Muhammad Rizqy Hillan Al Farizy (NIM: E41240977)
+2. Zafar Muhammad Nur Ridwan (NIM: E41241092)
+3. Alif Zaky Lutfiansyah (NIM: E41240975)
+4. Yanuar Akbar Ahmadani (NIM: E41241000)
+ 
+DOSEN PENGAMPU  
+Wahyu Pebrianto, S.Tr.Kom., M.T.
+
+--------------------------------------------------
+
+DESKRIPSI PROYEK
+
+FERQUEUE adalah sistem yang dibuat untuk membantu petugas pelabuhan memeriksa kendaraan sebelum masuk ke area penyeberangan. Sistem ini menggabungkan jembatan timbang otomatis, kamera pendeteksi kendaraan, dashboard web, dan asisten AI dalam satu alur yang saling terhubung.
+
+Cara kerjanya adalah saat kendaraan masuk ke gate, sensor berat dan sensor jarak pada ESP32 langsung membaca bobot serta posisi kendaraan secara real-time. Di saat yang sama, kamera di sisi samping mengambil gambar untuk mengenali apakah kendaraan tersebut Mobil, Bus, atau Truk, sekaligus memperkirakan panjang dan tingginya.
+
+Dari data jenis kendaraan dan berat tersebut, sistem otomatis mengecek apakah muatannya masih aman atau kelebihan muatan. Jika aman maka tiket bisa diterbitkan dan palang gerbang akan terbuka secara otomatis. Jika kelebihan muatan maka tiket akan ditolak dan kendaraan diarahkan keluar. Semua data tercatat rapi di web monitoring, lengkap dengan AI Assistant yang siap membantu petugas mengecek SOP, mengevaluasi foto kendaraan, hingga merangkum laporan harian.
+
+--------------------------------------------------
+
+ALGORITMA & METODE SISTEM CERDAS
+
+• LAB-CLAHE dipakai untuk Membantu memperjelas pencahayaan dan detail gambar sebelum dideteksi, sehingga kendaraan tetap terbaca jelas meski kondisi cahaya kurang merata.
+• SSD MobileNet V2 FPNLite (320x320) adalah Model Computer Vision ringan yang digunakan untuk mengenali jenis kendaraan secara cepat dan real-time.
+• Estimasi Dimensi Kamera berfungsi untuk Menghitung perkiraan panjang dan tinggi kendaraan langsung dari hasil tangkapan kamera samping.
+• Mencocokkan berat kendaraan dengan batas maksimal tiap golongan secara otomatis untuk menentukan status tiket dan mengatur buka-tutup palang gerbang servo.
+• AI Assistant : Menggabungkan pencarian dokumen SOP di database dengan AI dari Gemini agar asisten bisa menjawab pertanyaan regulasi, membaca data real-time, sekaligus memeriksa foto kendaraan.
+
+--------------------------------------------------
+
+TEKNOLOGI, TOOLS, DAN FRAMEWORK
+
+DATASET & ANOTASI
+Dataset berisi 1.832 foto (Mobil, Bus, Truk, serta foto latar kosong agar AI tidak salah deteksi). Semua gambar diberi label kotak secara manual dengan LabelImg, lalu diolah dengan LAB-CLAHE menjadi format TFRecord.
+
+TRAINING MODEL AI
+TensorFlow 2.15, Keras, TensorFlow Object Detection API, Google Colab GPU, Jupyter Notebook, PyCOCOTools, dan TensorBoard.
+Digunakan untuk melatih ulang model deteksi kendaraan di GPU Google Colab sekaligus mengecek tingkat akurasinya.
+
+KAMERA & DETEKSI GAMBAR
+Mengambil gambar kendaraan secara live maupun lewat unggahan foto, lalu memproses deteksi jenis kendaraan beserta perkiraan dimensinya melalui API lokal.
+
+LAYANAN AI ASSISTANT
+Google Gemini API dan ChromaDB.
+Menyimpan dokumen SOP dalam bentuk vektor agar asisten AI bisa menjawab pertanyaan petugas dengan akurat sesuai aturan dan kondisi operasional terbaru.
+
+PERANGKAT KERAS & IOT
+ESP32, Load Cell + sensor berat, sensor jarak ultrasonik, dan Motor Servo (palang gerbang).
+Menimbang kendaraan, mendeteksi kendaraan yang melintas, dan membuka serta menutup palang gerbang secara otomatis.
+
+KOMUNIKASI DATA
+MQTT over WebSocket Secure.
+Menghubungkan ESP32 dengan web dashboard secara real-time untuk kirim data timbangan dan perintah buka/tutup palang.
+
+DATABASE
+MySQL dan ChromaDB.
+MySQL menyimpan data akun petugas dan riwayat pemeriksaan kendaraan beserta fotonya, sedangkan ChromaDB menyimpan basis pengetahuan SOP untuk AI Assistant.
+
+WEB DASHBOARD & BACKEND
+Flask, HTML5, CSS3, JavaScript, dan Chart.js.
+Flask menjadi otak utama backend yang menghubungkan kamera AI, timbangan IoT, aturan validasi berat, dan AI Assistant. Tampilan webnya menyediakan grafik statistik, live monitoring, riwayat pemeriksaan, serta chat AI.
+
+ALAT PENGEMBANGAN
+VS Code, Arduino IDE, Python 3.11, dan Git/GitHub.
+Dipakai selama proses penulisan kode, pengujian, dan pengelolaan versi proyek.

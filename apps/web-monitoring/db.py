@@ -177,6 +177,15 @@ def get_db_connection():
         return None
 
 
+def is_db_connected() -> bool:
+    """Cek apakah koneksi MySQL aktif (memanfaatkan cache retry interval)."""
+    conn = get_db_connection()
+    if not conn:
+        return False
+    conn.close()
+    return True
+
+
 def _format_row(row):
     if not row:
         return row

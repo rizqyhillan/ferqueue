@@ -173,7 +173,34 @@ function updateOperationDate() {
   if (dateEl) dateEl.textContent = formatDateId(new Date());
 }
 
+function updateConnectionEyebrow({ sensorLive = false, dbConnected = false, offline = false } = {}) {
+  const dot = document.getElementById('dash-live-dot');
+  const label = document.getElementById('dash-live-eyebrow');
+  if (!dot || !label) return;
+
+  dot.classList.remove('is-warning', 'is-danger', 'is-muted');
+  if (offline) {
+    dot.classList.add('is-danger');
+    label.textContent = 'SERVER TERPUTUS • GATE KENDARAAN';
+  } else if (sensorLive) {
+    label.textContent = dbConnected
+      ? 'SENSOR LIVE & DB TERHUBUNG • GATE KENDARAAN'
+      : 'SENSOR LIVE • MODE MEMORI LOKAL';
+  } else if (dbConnected) {
+    dot.classList.add('is-warning');
+    label.textContent = 'DB TERHUBUNG • SENSOR ESP32 STANDBY';
+  } else {
+    dot.classList.add('is-warning');
+    label.textContent = 'MODE MEMORI LOKAL • SENSOR ESP32 STANDBY';
+  }
+}
+
 function updateStatsUI(data) {
+  updateConnectionEyebrow({
+    sensorLive: Boolean(data.sensor_live),
+    dbConnected: Boolean(data.db_connected),
+  });
+
   const total = Number(data.total_kendaraan || 0);
   const truk = Number(data.total_truk || 0);
   const bus = Number(data.total_bus || 0);
@@ -241,8 +268,11 @@ async function refreshDashboard() {
     if (statsRes.ok) {
       const statsData = await statsRes.json();
       updateStatsUI(statsData);
+    } else {
+      updateConnectionEyebrow({ offline: true });
     }
   } catch (err) {
+    updateConnectionEyebrow({ offline: true });
     console.warn('[dashboard] Gagal memuat data dashboard:', err);
   }
 }

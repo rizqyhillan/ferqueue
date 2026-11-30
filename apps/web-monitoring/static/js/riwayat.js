@@ -253,11 +253,27 @@ function updateClock() {
   if (optToday) optToday.textContent = `Hari Ini (${formatDateId(now)})`;
 }
 
+function updateSyncBadge(mode) {
+  const badge = document.getElementById('riwayat-sync-badge');
+  if (!badge) return;
+  badge.classList.remove('is-warning', 'is-danger');
+  if (mode === 'mysql') {
+    badge.textContent = 'LIVE API · MySQL Aktif';
+  } else if (mode === 'memory') {
+    badge.classList.add('is-warning');
+    badge.textContent = 'Mode Memori Lokal (DB Offline)';
+  } else {
+    badge.classList.add('is-danger');
+    badge.textContent = 'Gagal Sinkronisasi API';
+  }
+}
+
 async function fetchFromApi() {
   try {
     const res = await fetch(`${API_BASE_URL}/api/riwayat`, { cache: 'no-store' });
     if (res.ok) {
       const payload = await res.json();
+      updateSyncBadge(payload?.db_connected ? 'mysql' : 'memory');
       const rows = Array.isArray(payload) ? payload : (Array.isArray(payload?.data) ? payload.data : []);
       items = rows.map((t, idx) => {
         const driver = t.nama_pengemudi || t.pengemudi || 'Pengemudi';
@@ -294,8 +310,11 @@ async function fetchFromApi() {
           foto_url: t.foto_url || null,
         };
       });
+    } else {
+      updateSyncBadge('error');
     }
   } catch (err) {
+    updateSyncBadge('error');
     console.warn('[riwayat] Gagal memuat riwayat dari API:', err);
   }
 

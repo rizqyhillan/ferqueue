@@ -84,6 +84,10 @@ body.login-body {
   color: var(--clr-accent);
 }
 
+.login-header__secure.is-local {
+  color: var(--clr-text-muted);
+}
+
 /* Main card */
 .login-container {
   display: flex;
@@ -182,9 +186,14 @@ body.login-body {
 }
 
 .login-form-forgot {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
   font-size: 11.5px;
   font-weight: 500;
   color: var(--clr-accent);
+  cursor: pointer;
 }
 
 .login-form-forgot:hover {
@@ -314,4 +323,70 @@ body.login-body {
   border: 1px solid var(--clr-border);
   border-radius: var(--radius-xs);
   color: var(--clr-text-muted);
+}
+
+/* Native Forgot Password Dialog */
+.login-dialog {
+  border: 1px solid var(--clr-border);
+  border-radius: 14px;
+  padding: 20px 22px;
+  max-width: min(92vw, 400px);
+  width: 100%;
+  background: #ffffff;
+  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.22);
+  margin: auto;
+}
+
+.login-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.login-dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.login-dialog__title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--clr-navy);
+}
+
+.login-dialog__close {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--clr-border);
+  background: #ffffff;
+  color: var(--clr-text-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.login-dialog__body {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--clr-text-base);
+  margin-bottom: 16px;
+}
+
+.login-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.login-dialog__btn {
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  border: none;
+  background: var(--clr-navy);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
 }

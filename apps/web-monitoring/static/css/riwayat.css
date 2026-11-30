@@ -30,6 +30,24 @@
   background: #0284C7;
 }
 
+.riwayat-live-api-badge.is-warning {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.riwayat-live-api-badge.is-warning::before {
+  background: #D97706;
+}
+
+.riwayat-live-api-badge.is-danger {
+  background: #FEE2E2;
+  color: #B91C1C;
+}
+
+.riwayat-live-api-badge.is-danger::before {
+  background: #DC2626;
+}
+
 .riwayat-header-clock {
   font-family: var(--font-mono);
   font-size: 24px;

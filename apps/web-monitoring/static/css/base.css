@@ -609,6 +609,18 @@ img, svg { display: block; }
   background: var(--clr-success);
 }
 
+.page-eyebrow-dot.is-warning {
+  background: #F59E0B;
+}
+
+.page-eyebrow-dot.is-danger {
+  background: #DC2626;
+}
+
+.page-eyebrow-dot.is-muted {
+  background: var(--clr-text-faint);
+}
+
 .page-header-row {
   display: flex;
   align-items: flex-start;
