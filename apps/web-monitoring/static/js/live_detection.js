@@ -1,11 +1,10 @@
 /**
  * live_detection.js — FERQUEUE Web Monitoring
- * Mengirim frame kamera / gambar upload ke /api/detect, menggambar bounding-box,
+ * Mengirim frame kamera ke /api/detect, menggambar bounding-box,
  * serta menangani kalibrasi & pengukuran dimensi berbasis geometri pinhole kamera samping tegak lurus.
  */
 
 const video = document.querySelector('#camera-video');
-const uploadedImage = document.querySelector('#camera-feed');
 const viewport = document.querySelector('#camera-viewport') || document.querySelector('.mon-cam-viewport');
 
 const geoStatus = document.querySelector('#geo-status');
@@ -23,7 +22,7 @@ const DEFAULT_GEO = {
   focalNorm: null,
 };
 
-if (!video || !uploadedImage || !viewport) {
+if (!video || !viewport) {
   console.warn('[live_detection] Elemen DOM kamera tidak ditemukan — module dilewati.');
 } else {
   const hasGeoUI = Boolean(geoDistanceInput && geoFocalNormInput);
@@ -50,7 +49,6 @@ if (!video || !uploadedImage || !viewport) {
 
   let currentSource = null;
   let displayedResult = null;
-  let lastUpload = null;
 
   // Mode kalibrasi geometri pinhole kamera samping tegak lurus (garis lurus)
   let geo = loadSavedGeometry();
@@ -133,9 +131,6 @@ if (!video || !uploadedImage || !viewport) {
     if (stream && !video.hidden && video.readyState >= 2 && video.videoWidth &&
         stream.getVideoTracks().some(track => track.readyState === 'live')) {
       return { media: video, key: stream, width: video.videoWidth, height: video.videoHeight };
-    }
-    if (!uploadedImage.hidden && uploadedImage.dataset.pcv === 'true' && uploadedImage.naturalWidth) {
-      return { media: uploadedImage, key: uploadedImage.src, width: uploadedImage.naturalWidth, height: uploadedImage.naturalHeight };
     }
     return null;
   }
@@ -230,8 +225,8 @@ if (!video || !uploadedImage || !viewport) {
     let text = '';
     if (!currentSource) {
       text = geo.focalNorm
-        ? 'Kalibrasi jarak tersimpan. Aktifkan kamera atau unggah foto untuk mulai mengukur.'
-        : 'Aktifkan kamera atau unggah foto untuk kalibrasi jarak kamera.';
+        ? 'Kalibrasi jarak tersimpan. Aktifkan kamera untuk mulai mengukur.'
+        : 'Aktifkan kamera untuk kalibrasi jarak kamera.';
     } else if (calibratingGeo) {
       text = geoFirstPoint
         ? 'Klik ujung kedua objek acuan di gambar.'
@@ -267,7 +262,6 @@ if (!video || !uploadedImage || !viewport) {
   function resetCalibration(source = null) {
     currentSource = source;
     displayedResult = null;
-    lastUpload = null;
     calibratingGeo = false;
     geoFirstPoint = null;
     geoRefLine = null;
@@ -282,7 +276,6 @@ if (!video || !uploadedImage || !viewport) {
     input.addEventListener('input', () => {
       readGeoFromInputs();
       displayedResult = null;
-      lastUpload = null;
       updateSelection();
     });
   }
@@ -294,7 +287,6 @@ if (!video || !uploadedImage || !viewport) {
       geoFirstPoint = null;
       if (calibratingGeo) geoRefLine = null;
       displayedResult = null;
-      lastUpload = null;
       updateSelection();
     });
   }
@@ -306,7 +298,6 @@ if (!video || !uploadedImage || !viewport) {
       if (geoFocalNormInput) geoFocalNormInput.value = '';
       saveGeometry();
       displayedResult = null;
-      lastUpload = null;
       updateSelection();
     });
   }
@@ -337,7 +328,6 @@ if (!video || !uploadedImage || !viewport) {
       geoRefLine = [startY, startX, y, x];
       calibratingGeo = false;
       geoFirstPoint = null;
-      lastUpload = null;
       saveGeometry();
     }
     updateSelection();
@@ -346,7 +336,7 @@ if (!video || !uploadedImage || !viewport) {
   async function tick() {
     const source = frameSource();
     if (!sameSource(source, currentSource)) resetCalibration(source);
-    if (!source || calibratingGeo || document.hidden || source.key === lastUpload) {
+    if (!source || calibratingGeo || document.hidden) {
       drawOverlay();
       setTimeout(tick, 250);
       return;
@@ -380,7 +370,6 @@ if (!video || !uploadedImage || !viewport) {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'API gagal');
       if (!stillCurrent()) return;
-      if (source.media === uploadedImage) lastUpload = source.key;
 
       displayedResult = data;
       window.dispatchEvent(new CustomEvent('ferqueue:cv-result', { detail: data }));

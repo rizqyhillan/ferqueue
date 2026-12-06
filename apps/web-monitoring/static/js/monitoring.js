@@ -29,8 +29,7 @@ const state = {
   tarif: 60000,
   sensorLive: false,
   stream: null,
-  imageUrl: null,
-  cameraMode: 'demo',    // 'demo' | 'live' | 'upload'
+  cameraMode: 'demo',    // 'demo' | 'live'
   cvActive: false,
   lastInferenceMs: null,
   lastGolSyncAt: 0,
@@ -500,7 +499,7 @@ function printAndCloseTicketModal() {
   setTimeout(finish, 250);
 }
 
-// Ambil snapshot JPEG dari kamera live atau foto yang diunggah
+// Ambil snapshot JPEG dari kamera live
 function captureVehiclePhoto() {
   try {
     let sourceEl = null;
@@ -513,13 +512,6 @@ function captureVehiclePhoto() {
         sourceEl = video;
         srcWidth = video.videoWidth;
         srcHeight = video.videoHeight;
-      }
-    } else if (state.cameraMode === 'upload') {
-      const img = document.getElementById('camera-feed');
-      if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
-        sourceEl = img;
-        srcWidth = img.naturalWidth;
-        srcHeight = img.naturalHeight;
       }
     }
 
@@ -746,7 +738,7 @@ function init() {
   });
 
   // ------------------------------------------------------------------
-  // KAMERA PERANGKAT (getUserMedia) & UNGGAH FOTO UNTUK PCV
+  // KAMERA PERANGKAT (getUserMedia) UNTUK PCV
   // ------------------------------------------------------------------
   function setCameraMessage(text, isError = false) {
     const msgEl = document.getElementById('camera-message');
@@ -766,18 +758,10 @@ function init() {
     }
   }
 
-  function clearUploadedImage() {
-    if (state.imageUrl) {
-      URL.revokeObjectURL(state.imageUrl);
-      state.imageUrl = null;
-    }
-  }
-
   function updateCameraStreamMeta() {
     const metaEl = document.getElementById('cam-stream-meta');
     if (!metaEl) return;
     const video = document.getElementById('camera-video');
-    const img = document.getElementById('camera-feed');
 
     if (state.cameraMode === 'live') {
       const resText = video && video.videoWidth > 0
@@ -787,14 +771,6 @@ function init() {
         ? ` • ${state.lastInferenceMs} ms`
         : ' • 4 FPS MAX';
       metaEl.textContent = `${resText}${msText}`;
-    } else if (state.cameraMode === 'upload') {
-      const resText = img && img.naturalWidth > 0
-        ? `${img.naturalWidth}×${img.naturalHeight}`
-        : 'FOTO';
-      const msText = Number.isFinite(state.lastInferenceMs)
-        ? ` • ${state.lastInferenceMs} ms`
-        : '';
-      metaEl.textContent = `${resText}${msText}`;
     } else {
       metaEl.textContent = 'MODE PRATINJAU';
     }
@@ -802,7 +778,6 @@ function init() {
 
   function updateCameraUI() {
     const live = state.cameraMode === 'live';
-    const demo = state.cameraMode === 'demo';
     const video = document.getElementById('camera-video');
     const img = document.getElementById('camera-feed');
     const demoBbox = document.getElementById('cam-demo-bbox');
@@ -811,13 +786,9 @@ function init() {
 
     if (video) video.hidden = !live;
     if (img) img.hidden = live;
-    if (demoBbox) demoBbox.hidden = !demo;
+    if (demoBbox) demoBbox.hidden = live;
     if (sourceBadge) {
-      sourceBadge.textContent = live
-        ? 'LIVE KAMERA'
-        : demo
-        ? 'REC PRATINJAU SISI'
-        : 'FOTO DIUNGGAH';
+      sourceBadge.textContent = live ? 'LIVE KAMERA' : 'REC PRATINJAU SISI';
     }
     if (camBtnSpan) {
       camBtnSpan.textContent = live ? 'Matikan Kamera' : 'Aktifkan Kamera';
@@ -825,15 +796,13 @@ function init() {
     updateCameraStreamMeta();
   }
 
-  function resetCameraPreview(message = 'Kamera perangkat dapat diaktifkan secara manual atau unggah foto kendaraan.') {
+  function resetCameraPreview(message = 'Kamera perangkat dapat diaktifkan secara manual.') {
     stopCamera();
-    clearUploadedImage();
     state.cameraMode = 'demo';
     state.cvActive = false;
     state.lastInferenceMs = null;
     const img = document.getElementById('camera-feed');
     if (img) {
-      img.dataset.pcv = 'false';
       img.src = '/static/assets/camera-demo.svg';
       img.alt = 'Pratinjau Kamera Samping';
     }
@@ -865,7 +834,7 @@ function init() {
     }
 
     if (!navigator.mediaDevices?.getUserMedia) {
-      const msg = 'Kamera tidak tersedia di browser ini. Buka halaman lewat http://localhost:5000 atau HTTPS, atau gunakan Unggah Foto.';
+      const msg = 'Kamera tidak tersedia di browser ini. Buka halaman lewat http://localhost:5000 atau HTTPS.';
       setCameraMessage(msg, true);
       toast('Kamera tidak tersedia. Pastikan akses lewat localhost/HTTPS.', 'warning');
       return;
@@ -877,17 +846,14 @@ function init() {
     try {
       const stream = await requestCameraStream();
       const video = document.getElementById('camera-video');
-      const img = document.getElementById('camera-feed');
       if (!video) {
         stream.getTracks().forEach((t) => t.stop());
         throw new Error('Elemen video kamera tidak ditemukan.');
       }
 
       stopCamera();
-      clearUploadedImage();
       state.stream = stream;
       state.cameraMode = 'live';
-      if (img) img.dataset.pcv = 'false';
 
       video.srcObject = stream;
       updateCameraUI();
@@ -911,13 +877,13 @@ function init() {
       const messages = {
         NotAllowedError: 'Akses kamera ditolak. Izinkan akses kamera di pengaturan browser (ikon gembok/kamera di address bar), lalu coba lagi.',
         PermissionDeniedError: 'Akses kamera ditolak. Izinkan akses kamera di pengaturan browser, lalu coba lagi.',
-        NotFoundError: 'Tidak ada kamera yang terdeteksi di perangkat ini. Hubungkan webcam atau gunakan Unggah Foto.',
-        DevicesNotFoundError: 'Tidak ada kamera yang terdeteksi di perangkat ini. Hubungkan webcam atau gunakan Unggah Foto.',
+        NotFoundError: 'Tidak ada kamera yang terdeteksi di perangkat ini. Pastikan webcam terhubung lalu coba lagi.',
+        DevicesNotFoundError: 'Tidak ada kamera yang terdeteksi di perangkat ini. Pastikan webcam terhubung lalu coba lagi.',
         NotReadableError: 'Kamera sedang digunakan aplikasi lain. Tutup aplikasi tersebut lalu coba lagi.',
         TrackStartError: 'Kamera sedang digunakan aplikasi lain. Tutup aplikasi tersebut lalu coba lagi.',
         SecurityError: 'Akses kamera diblokir keamanan browser. Buka halaman lewat http://localhost:5000 atau HTTPS.',
       };
-      const errMsg = messages[error?.name] || `Kamera gagal diaktifkan (${error?.name || error?.message || 'Error tidak dikenal'}). Coba lagi atau gunakan Unggah Foto.`;
+      const errMsg = messages[error?.name] || `Kamera gagal diaktifkan (${error?.name || error?.message || 'Error tidak dikenal'}). Coba lagi.`;
       setCameraMessage(errMsg, true);
       toast('Kamera belum bisa diaktifkan. Periksa pesan di bawah tampilan kamera.', 'warning');
     } finally {
@@ -938,50 +904,6 @@ function init() {
       toast('Browser belum mengizinkan tampilan layar penuh.', 'warning');
     }
   });
-
-  // Upload foto button
-  const uploadBtn = document.getElementById('btn-upload-foto');
-  const fileInput = document.getElementById('file-upload');
-  if (uploadBtn && fileInput) {
-    uploadBtn.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      e.target.value = '';
-      if (!file) return;
-      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 12 * 1024 * 1024) {
-        setCameraMessage('Pilih gambar JPG, PNG, atau WebP dengan ukuran maksimal 12 MB.', true);
-        toast('Format gambar harus JPG, PNG, atau WebP (maks. 12 MB).', 'warning');
-        return;
-      }
-      const url = URL.createObjectURL(file);
-      try {
-        const probe = new Image();
-        probe.src = url;
-        await probe.decode();
-
-        stopCamera();
-        clearUploadedImage();
-        state.imageUrl = url;
-        state.cameraMode = 'upload';
-        state.lastInferenceMs = null;
-
-        const img = document.getElementById('camera-feed');
-        if (img) {
-          img.dataset.pcv = 'true';
-          img.src = url;
-          img.alt = `Foto kendaraan: ${file.name}`;
-        }
-        updateCameraUI();
-        window.dispatchEvent(new CustomEvent('ferqueue:camera-reset'));
-        setCameraMessage('Foto diunggah. Mengirim ke API PCV untuk deteksi…', false);
-        toast('Foto kendaraan berhasil diunggah.', 'success');
-      } catch {
-        URL.revokeObjectURL(url);
-        setCameraMessage('Gambar tidak dapat dibuka. Pilih file gambar lain.', true);
-        toast('Gambar tidak dapat dibuka.', 'warning');
-      }
-    });
-  }
 
   // Update dimensi panjang & tinggi dari kalibrasi kamera samping (pinhole)
   window.addEventListener('ferqueue:camera-measurement', (e) => {
@@ -1037,7 +959,6 @@ function init() {
 
   window.addEventListener('pagehide', () => {
     stopCamera();
-    clearUploadedImage();
   });
 
   updateCameraUI();

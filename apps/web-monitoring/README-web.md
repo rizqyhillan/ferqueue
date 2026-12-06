@@ -1,6 +1,6 @@
 # FERQUEUE — kamera web dan PCV
 
-Alur kamera/unggah: browser → Flask `/api/detect` → API PCV → kelas, confidence, dan bounding box pada web. Golongan dipilih operator. Kamera PCV dapat berjalan tanpa database, ESP32, atau model anomali.
+Alur kamera: browser → Flask `/api/detect` → API PCV → kelas, confidence, dan bounding box pada web. Golongan dipilih operator. Kamera PCV dapat berjalan tanpa database, ESP32, atau model anomali.
 
 Ikuti **[panduan PCV manual](../../docs/PCV_MANUAL.md)** untuk memasang dependensi dan menyiapkan model. Model pada config yang dipilih harus sudah diekspor atau diimpor.
 
@@ -26,7 +26,7 @@ Tunggu **API siap**. Terminal kedua — Flask:
 .venv-web/bin/python apps/web-monitoring/app.py
 ```
 
-Buka [dashboard](http://localhost:5000). Uji **Unggah** dahulu, lalu **Aktifkan kamera** dan izinkan akses kamera. Frame diperkecil hingga sisi terpanjang 640 piksel sebelum dikirim.
+Buka [dashboard](http://localhost:5000). Klik **Aktifkan Kamera** dan izinkan akses kamera. Frame diperkecil hingga sisi terpanjang 640 piksel sebelum dikirim.
 
 ### Ukur panjang dan tinggi dengan kamera samping tegak lurus (pinhole)
 

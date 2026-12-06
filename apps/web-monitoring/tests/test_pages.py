@@ -102,6 +102,9 @@ class WebMonitoringPagesTests(unittest.TestCase):
         self.assertIn(b'/static/css/monitoring.css', res.data)
         self.assertIn(b'/static/js/monitoring.js', res.data)
         self.assertIn(b'/static/assets/camera-demo.svg', res.data)
+        self.assertNotIn(b'btn-upload-foto', res.data)
+        self.assertNotIn(b'file-upload', res.data)
+        self.assertNotIn(b'Unggah Foto', res.data)
 
     def test_riwayat_page_renders_for_authenticated_user(self):
         with self.client.session_transaction() as sess:

@@ -27,10 +27,10 @@ const char* WIFI_PASS = "info12345";
 const char*    MQTT_HOST = "mqtt.walker880.my.id";
 const uint16_t MQTT_PORT = 443;
 const char*    MQTT_PATH = "/mqtt";
-const char*    MQTT_USER = "E41240977";          // isi kalau broker butuh username
-const char*    MQTT_PASS = "E41240977";          // isi kalau broker butuh password
+const char*    MQTT_USER = "E41240977";
+const char*    MQTT_PASS = "E41240977";
 
-const String NIM = "E41240977";          // GANTI dengan NIM kamu, dipakai di nama topik
+const String NIM = "E41240977";
 
 const float         AMBANG_KENDARAAN_CM = 16;     // jarak di bawah ini = ada kendaraan
 const unsigned long KONFIRMASI_MS       = 300;    // kendaraan harus terdeteksi stabil selama ini

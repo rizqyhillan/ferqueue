@@ -58,7 +58,7 @@
           <span class="mon-cam-tag">CAM 01</span>
         </div>
 
-        <!-- Truck SVG / Uploaded Image & Live Video -->
+        <!-- Truck SVG Preview & Live Video -->
         <video
           id="camera-video"
           class="mon-cam-img mon-cam-video"
@@ -143,15 +143,8 @@
           </svg>
           <span>Aktifkan Kamera</span>
         </button>
-        <button type="button" class="btn btn--outline" id="btn-upload-foto">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
-          </svg>
-          <span>Unggah Foto</span>
-        </button>
-        <input type="file" id="file-upload" accept="image/jpeg,image/png,image/webp" style="display:none;" />
       </div>
-      <p class="mon-cam-status" id="camera-message" role="status">Kamera perangkat dapat diaktifkan secara manual atau unggah foto kendaraan.</p>
+      <p class="mon-cam-status" id="camera-message" role="status">Kamera perangkat dapat diaktifkan secara manual.</p>
 
       <!-- Kalibrasi Dimensi (Kamera Samping Tegak Lurus · Pinhole) -->
       <div class="geo-calibration">
@@ -181,7 +174,7 @@
           </div>
         </div>
 
-        <p id="geo-status" role="status">Aktifkan kamera atau unggah foto untuk kalibrasi jarak kamera.</p>
+        <p id="geo-status" role="status">Aktifkan kamera untuk kalibrasi jarak kamera.</p>
       </div>
     </div>
   </div>

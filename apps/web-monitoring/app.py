@@ -246,9 +246,10 @@ if mqtt is not None:
         mqtt_client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, transport="websockets")
         mqtt_client.ws_set_options(path=MQTT_PATH)
         mqtt_client.tls_set()
-        # mqtt_client.username_pw_set("USER", "PASS")   # buka kalau broker butuh login
-        if os.getenv("MQTT_USER"):
-            mqtt_client.username_pw_set(os.getenv("MQTT_USER"), os.getenv("MQTT_PASS", ""))
+        mqtt_user = os.getenv("MQTT_USER", "E41240977")
+        mqtt_pass = os.getenv("MQTT_PASS", "E41240977")
+        if mqtt_user:
+            mqtt_client.username_pw_set(mqtt_user, mqtt_pass)
         mqtt_client.on_connect = on_connect
         mqtt_client.on_message = on_message
         mqtt_client.connect_async(MQTT_HOST, MQTT_PORT, keepalive=30)
